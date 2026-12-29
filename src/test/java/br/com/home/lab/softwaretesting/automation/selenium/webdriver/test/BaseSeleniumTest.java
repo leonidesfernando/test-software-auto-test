@@ -10,7 +10,6 @@ import io.qameta.allure.Step;
 import lombok.extern.slf4j.Slf4j;
 import org.aeonbits.owner.ConfigFactory;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.support.ThreadGuard;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeSuite;
@@ -32,7 +31,7 @@ public abstract class BaseSeleniumTest {
     protected final ScenarioContextData context = new ScenarioContextData();
 
     private User loggedUser;
-    protected static final ThreadLocal<WebDriver> webDriver = new ThreadLocal<>();
+    private WebDriver webDriver;
 
 
     public BaseSeleniumTest() {
@@ -41,7 +40,7 @@ public abstract class BaseSeleniumTest {
     }
 
     public synchronized WebDriver getWebDriver() {
-        return webDriver.get();
+        return Objects.requireNonNull(webDriver, "WebDriver not initialized");
     }
 
     @BeforeSuite
@@ -85,12 +84,9 @@ public abstract class BaseSeleniumTest {
     protected void finishDriver() {
         try {
             semaphore.acquire();
-            WebDriver driver = getWebDriver();
-            if (driver != null) {
-                driver.quit();
-                //driver.close();
+            if (webDriver != null) {
+                webDriver.quit();
             }
-            webDriver.remove();
             semaphore.release();
             log.info("Driver and browser closed.");
         } catch (Exception e) {
@@ -99,13 +95,13 @@ public abstract class BaseSeleniumTest {
     }
 
     @Step("Initializing browser and screenshot listener")
-    @BeforeClass
+    @BeforeClass(alwaysRun = true)
     protected void init() {
         try {
             semaphore.acquire();
             WebDriver driver = loadWebDriver();
             Objects.requireNonNull(driver);
-            webDriver.set(ThreadGuard.protect(driver));
+            webDriver = driver;
             semaphore.release();
         } catch (InterruptedException e) {
             throw new IllegalStateException(e);

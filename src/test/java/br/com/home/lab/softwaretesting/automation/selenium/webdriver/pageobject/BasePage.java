@@ -9,17 +9,14 @@ import java.util.Objects;
 @Slf4j
 public abstract class BasePage extends LoadableComponent<BasePage> {
 
-    protected ThreadLocal<WebDriver> webDriver = new ThreadLocal<>();
+    private final WebDriver webDriver;
 
     public BasePage(WebDriver webDriver) {
-        Objects.requireNonNull(webDriver);
-        this.webDriver.set(webDriver);
+        this.webDriver = Objects.requireNonNull(webDriver);
     }
 
     public WebDriver getWebDriver() {
-        WebDriver driver = webDriver.get();
-        Objects.requireNonNull(driver);
-        return driver;
+        return Objects.requireNonNull(webDriver);
     }
 
     /**

@@ -9,7 +9,7 @@ import java.util.Objects;
 
 public abstract class BaseAction<T extends BasePage> {
 
-    protected static ThreadLocal<WebDriver> webDriver = new ThreadLocal<>();
+    private final WebDriver webDriver;
 
     @Getter
     private final String language;
@@ -17,15 +17,14 @@ public abstract class BaseAction<T extends BasePage> {
     protected T page;
 
     public BaseAction(WebDriver webDriver, T page) {
-        Objects.requireNonNull(webDriver);
-        BaseAction.webDriver.set(webDriver);
+        this.webDriver = Objects.requireNonNull(webDriver);
         this.page = page;
         this.page.get();
         this.language = LoadConfigurationUtil.getLanguage();
     }
 
     public WebDriver getWebDriver() {
-        return webDriver.get();
+        return Objects.requireNonNull(webDriver);
     }
 
     public abstract T getPage();
