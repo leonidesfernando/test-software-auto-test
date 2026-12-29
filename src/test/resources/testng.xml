@@ -1,34 +1,38 @@
 <!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd" >
-<suite name="Suite-Tests por Classes" parallel="tests" thread-count="8" data-provider-thread-count="10" >
-    <listeners>
+<suite name="Suite-Tests por Classes" parallel="tests" thread-count="20" data-provider-thread-count="30" >
+    <!--vlisteners>
         <listener class-name="br.com.home.lab.softwaretesting.automation.selenium.webdriver.config.ScreenshotListener"/>
-    </listeners>
+    </listeners -->
 
-    <test name="E2E Tests - Need the app running" thread-count="5" parallel="methods" enabled="false">
+    <test name="Kakfa PoC tests" parallel="methods" thread-count="3" enabled="true">
+        <classes>
+            <class name="br.com.home.lab.softwaretesting.automation.kafka.test.KafkaProducerTest" />
+        </classes>
+    </test>
+    <test name="JDBI PoC tests" parallel="classes" thread-count="2" enabled="true">
+        <classes>
+            <class name="br.com.home.lab.softwaretesting.automation.jdbi.test.JdbiTest" />
+        </classes>
+    </test>
+
+    <test name="E2E Tests Cucumber- Need the app running" thread-count="5" parallel="methods" enabled="true">
         <classes>
             <class name="br.com.home.lab.softwaretesting.automation.cucumber.testrunner.TestRunnerManager"/>
 
         </classes>
     </test>
-    <test name="E2E Selenium tests" enabled="false">
+    <test name="E2E Selenium tests" thread-count="3" parallel="classes" enabled="true">
+<!--    <test name="E2E Selenium tests" enabled="true" >-->
+        <!-- To run this in parallel in Selenium WebDriver, ControllerTest must be enable otherwise, it must be like that: <test name="E2E Selenium tests" enabled="true">   -->
         <classes>
+             <class name="br.com.home.lab.softwaretesting.automation.selenium.webdriver.test.DashboardTest" />
             <class name="br.com.home.lab.softwaretesting.automation.selenium.webdriver.test.EntriesTest" />
             <class name="br.com.home.lab.softwaretesting.automation.restassured.ControllerTest"/>
         </classes>
     </test>
-    <test name="Localstack PoC tests" parallel="methods" enabled="false">
+    <test name="Localstack PoC tests" parallel="methods" thread-count="2" enabled="true">
         <classes>
             <class name="br.com.home.lab.softwaretesting.automation.aws.test.AwsLocalTests"/>
-        </classes>
-    </test>
-    <test name="Kakfa PoC tests" parallel="methods" enabled="false">
-        <classes>
-            <class name="br.com.home.lab.softwaretesting.automation.kafka.test.KafkaProducerTest" />
-        </classes>
-    </test>
-    <test name="JDBI PoC tests" parallel="methods">
-        <classes>
-            <class name="br.com.home.lab.softwaretesting.automation.jdbi.test.JdbiTest" />
         </classes>
     </test>
 </suite>
