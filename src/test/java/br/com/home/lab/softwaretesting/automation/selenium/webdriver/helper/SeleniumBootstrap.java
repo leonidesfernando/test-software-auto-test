@@ -28,7 +28,7 @@ public class SeleniumBootstrap {
 
     static {
         try {
-            donwloadDir = Files.createTempDirectory("selenium-downloads").toString();
+            donwloadDir = Files.createTempDirectory("selenium-downloads-").toString();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

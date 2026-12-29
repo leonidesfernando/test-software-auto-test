@@ -7,16 +7,10 @@ import org.openqa.selenium.support.ui.FluentWait;
 import org.openqa.selenium.support.ui.Wait;
 
 import java.io.IOException;
-import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardWatchEventKinds;
-import java.nio.file.WatchEvent;
-import java.nio.file.WatchKey;
-import java.nio.file.WatchService;
 import java.time.Duration;
-import java.util.Comparator;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -112,59 +106,48 @@ public class SeleniumUtil {
                 .until(ExpectedConditions.presenceOfElementLocated(by));
     }
 
-    public static Path waitForExcelFile(Duration timeout) throws IOException, InterruptedException {
+    public static Path waitForExcelFile(Duration timeout)
+            throws IOException, InterruptedException {
+
         Path dir = Paths.get(SeleniumBootstrap.getDownloadDir());
+
+        long deadline = System.nanoTime() + timeout.toNanos();
+
         Path candidate = null;
-        try (WatchService watchService = FileSystems.getDefault().newWatchService()) {
-            dir.register(watchService,
-                    StandardWatchEventKinds.ENTRY_CREATE,
-                    StandardWatchEventKinds.ENTRY_MODIFY);  // Watch both for stability
+        long previousSize = -1;
+        long lastSizeChange = 0;
 
-            long deadline = System.currentTimeMillis() + timeout.toMillis();
+        while (System.nanoTime() < deadline) {
 
+            try (Stream<Path> stream = Files.list(dir)) {
+                candidate = stream
+                        .filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString()
+                                .toLowerCase().startsWith("export"))
+                        .filter(SeleniumUtil::isExcelFile)
+                        .findFirst()
+                        .orElse(null);
+            }
 
-            while (System.currentTimeMillis() < deadline) {
-                // Try reactive first: take() blocks until event or interrupt
-                WatchKey key = watchService.poll(100, java.util.concurrent.TimeUnit.MILLISECONDS);  // Short timeout → non-blocking
-                if (key != null) {
-                    // Event detected! Process it
-                    for (WatchEvent<?> event : key.pollEvents()) {
-                        if (event.kind() == StandardWatchEventKinds.OVERFLOW) continue;  // Skip buffer overflow
+            if (candidate != null) {
+                long currentSize = Files.size(candidate);
 
-                        @SuppressWarnings("unchecked")
-                        Path filename = ((WatchEvent<Path>) event).context();
-                        Path fullPath = dir.resolve(filename);
-
-                        if (isExcelFile(fullPath)) {
-                            if (event.kind() == StandardWatchEventKinds.ENTRY_CREATE) {
-                                candidate = fullPath;
-                            }
-
-                            // If stable (no recent modify), we're done
-                            if (candidate != null && fullPath.equals(candidate) &&
-                                    System.currentTimeMillis() - fullPath.toFile().lastModified() >= 1500) {
-                                key.reset();
-                                return candidate;
-                            }
-                        }
-                    }
-                    key.reset();  // Critical: Re-arm for next events
-                } else {
-                    try (Stream<Path> stream = Files.list(dir)) {
-                        candidate = stream
-                                .filter(p -> isExcelFile(p))
-                                .max(Comparator.comparingLong(p -> p.toFile().lastModified()))
-                                        .orElse(null);   // or handle empty directory
-                    }
-
-                    if (candidate != null) {
-                        return candidate;
-                    }
+                if (currentSize != previousSize) {
+                    previousSize = currentSize;
+                    lastSizeChange = System.nanoTime();
+                } else if (currentSize > 0 &&
+                        System.nanoTime() - lastSizeChange >=
+                                Duration.ofMillis(1500).toNanos()) {
+                    return candidate;
                 }
             }
+
+            Thread.sleep(200);
         }
 
-        return candidate;
+        throw new IOException(
+                "Excel file starting with 'export' not found or not fully downloaded within "
+                        + timeout);
     }
 
     private static boolean isExcelFile(Path path) {
